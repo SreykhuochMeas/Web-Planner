@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Task - Web Planner</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --border-color: #cbd5e1;
+        }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; padding: 40px; background: var(--bg-color); color: var(--text-color); }
+        .container { max-width: 800px; margin: auto; background: var(--card-bg); padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        h2 { margin-top: 0; color: #0f172a; font-size: 1.8rem; }
+        label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; color: #475569; }
+        input[type="text"], input[type="date"], select, textarea { width: 100%; padding: 10px 12px; margin-bottom: 16px; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.95rem; background: #fff; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        button[type="submit"] { background: var(--primary-color); color: white; border: none; padding: 10px 20px; cursor: pointer; border-radius: 6px; font-weight: 600; font-size: 0.95rem; transition: background 0.2s; }
+        button[type="submit"]:hover { background: var(--primary-hover); }
+        .btn-cancel { background: #64748b; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 0.95rem; display: inline-block; text-align: center; margin-left: 8px; transition: background 0.2s; }
+        .btn-cancel:hover { background: #475569; }
+        .button-group { display: flex; align-items: center; margin-top: 10px; }
+        .file-option-box { margin-bottom: 16px; background: #f1f5f9; padding: 14px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .radio-group { display: flex; gap: 20px; align-items: center; margin-bottom: 8px; }
+        .radio-group label { margin-bottom: 0; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .custom-file-upload { display: inline-block; background: #e2e8f0; color: #334155; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: background 0.2s; }
+        .custom-file-upload:hover { background: #cbd5e1; }
+        #fileNameDisplay { margin-left: 10px; font-size: 0.85rem; color: #64748b; font-style: italic; }
+        hr { border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Edit Task Record</h2>
+    <hr>
+
+    <form action="/update/<%= editTask.id %>" method="POST" enctype="multipart/form-data">
+        <label>Task Title</label>
+        <input type="text" name="title" value="<%= editTask.title || '' %>" required>
+        
+        <label>Priority</label>
+        <select name="priority">
+            <option value="Low" <%= editTask.priority === 'Low' ? 'selected' : '' %>>Low Priority</option>
+            <option value="Medium" <%= editTask.priority === 'Medium' ? 'selected' : '' %>>Medium Priority</option>
+            <option value="High" <%= editTask.priority === 'High' ? 'selected' : '' %>>High Priority</option>
+        </select>
+
+        <label>Due Date</label>
+        <input type="date" name="endDate" value="<%= editTask.endDate || '' %>" required>
+
+        <label>Description</label>
+        <textarea name="description" rows="3"><%= editTask.description || '' %></textarea>
+
+        <label>Hashtag</label>
+        <input type="text" name="hashtag" value="<%= editTask.hashtag || '' %>">
+
+        <label>Comments</label>
+        <input type="text" name="comment" value="<%= editTask.comment || '' %>">
+        
+        <label>Attachment Option</label>
+        <div class="file-option-box">
+            <div class="radio-group">
+                <label>
+                    <input type="radio" name="fileOption" value="nofile" checked onclick="handleFileOption()"> No File
+                </label>
+                <label>
+                    <input type="radio" name="fileOption" value="choosefile" onclick="handleFileOption()"> Choose File
+                </label>
+            </div>
+            
+            <div id="fileUploadContainer" style="display: none; margin-top: 12px; align-items: center;">
+                <input type="file" id="realFileBtn" name="attachedFile" style="display: none;" onchange="updateFileName(this)">
+                <label for="realFileBtn" class="custom-file-upload">Browse File...</label>
+                <span id="fileNameDisplay">No file selected</span>
+            </div>
+        </div>
+
+        <% if (editTask.attachedFile) { %>
+            <p style="font-size: 0.85rem; color: #64748b; margin-top: -8px; margin-bottom: 16px;">
+                Current file: <a href="/uploads/<%= editTask.attachedFile %>" target="_blank" style="color: var(--primary-color); text-decoration: none;"><%= editTask.attachedFile %></a>
+            </p>
+        <% } %>
+        
+        <div class="button-group">
+            <button type="submit">Update Task</button>
+            <a href="/" class="btn-cancel">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    function handleFileOption() {
+        const container = document.getElementById('fileUploadContainer');
+        const chooseRadio = document.querySelector('input[name="fileOption"][value="choosefile"]');
+        const realFileBtn = document.getElementById('realFileBtn');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        
+        if (chooseRadio.checked) {
+            container.style.display = 'flex';
+        } else {
+            container.style.display = 'none';
+            realFileBtn.value = '';
+            fileNameDisplay.textContent = 'No file selected';
+        }
+    }
+
+    function updateFileName(input) {
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        if (input.files && input.files.length > 0) {
+            fileNameDisplay.textContent = input.files[0].name;
+        } else {
+            fileNameDisplay.textContent = 'No file selected';
+        }
+    }
+</script>
+</body>
+</html>

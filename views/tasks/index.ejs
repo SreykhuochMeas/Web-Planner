@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Web Planner</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --border-color: #cbd5e1;
+        }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; padding: 40px; background: var(--bg-color); color: var(--text-color); }
+        .container { max-width: 800px; margin: auto; background: var(--card-bg); padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        h2 { margin-top: 0; color: #0f172a; font-size: 1.8rem; }
+        h3 { font-size: 1.2rem; color: #334155; margin-bottom: 15px; }
+        label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; color: #475569; }
+        input[type="text"], input[type="date"], select, textarea { width: 100%; padding: 10px 12px; margin-bottom: 16px; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.95rem; background: #fff; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        button[type="submit"] { background: var(--primary-color); color: white; border: none; padding: 10px 20px; cursor: pointer; border-radius: 6px; font-weight: 600; font-size: 0.95rem; transition: background 0.2s; }
+        button[type="submit"]:hover { background: var(--primary-hover); }
+        .task-card { border: 1px solid #e2e8f0; padding: 20px; margin-bottom: 16px; border-radius: 8px; background: #ffffff; }
+        .badge { background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 500; }
+        .btn-edit { background: #f59e0b; padding: 6px 14px; font-size: 0.85rem; text-decoration: none; color: white; border-radius: 6px; display: inline-block; margin-right: 8px; font-weight: 600; }
+        .btn-edit:hover { background: #d97706; }
+        .btn-delete { background: #ef4444; color: white; border: none; padding: 6px 14px; font-size: 0.85rem; border-radius: 6px; font-weight: 600; cursor: pointer; }
+        .btn-delete:hover { background: #dc2626; }
+        .file-option-box { margin-bottom: 16px; background: #f1f5f9; padding: 14px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .radio-group { display: flex; gap: 20px; align-items: center; margin-bottom: 8px; }
+        .radio-group label { margin-bottom: 0; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .custom-file-upload { display: inline-block; background: #e2e8f0; color: #334155; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: background 0.2s; }
+        .custom-file-upload:hover { background: #cbd5e1; }
+        #fileNameDisplay { margin-left: 10px; font-size: 0.85rem; color: #64748b; font-style: italic; }
+        hr { border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Web Planner</h2>
+    <hr>
+
+    <h3>Add New Task</h3>
+    <form action="/add" method="POST" enctype="multipart/form-data">
+        <label>Task Title</label>
+        <input type="text" name="title" placeholder="Enter task title" required>
+        
+        <label>Priority</label>
+        <select name="priority">
+            <option value="Low">Low Priority</option>
+            <option value="Medium" selected>Medium Priority</option>
+            <option value="High">High Priority</option>
+        </select>
+
+        <label>Due Date</label>
+        <input type="date" name="endDate" required>
+
+        <label>Description</label>
+        <textarea name="description" placeholder="Enter task description..." rows="3"></textarea>
+
+        <label>Hashtag</label>
+        <input type="text" name="hashtag" placeholder="#coding, #v2">
+
+        <label>Comments</label>
+        <input type="text" name="comment" placeholder="Add any comments">
+        
+        <label>Attachment Option</label>
+        <div class="file-option-box">
+            <div class="radio-group">
+                <label>
+                    <input type="radio" name="fileOption" value="nofile" checked onclick="handleFileOption()"> No File
+                </label>
+                <label>
+                    <input type="radio" name="fileOption" value="choosefile" onclick="handleFileOption()"> Choose File
+                </label>
+            </div>
+            
+            <div id="fileUploadContainer" style="display: none; margin-top: 12px; align-items: center;">
+                <input type="file" id="realFileBtn" name="attachedFile" style="display: none;" onchange="updateFileName(this)">
+                <label for="realFileBtn" class="custom-file-upload">Browse File...</label>
+                <span id="fileNameDisplay">No file selected</span>
+            </div>
+        </div>
+        
+        <button type="submit">Save Task</button>
+    </form>
+
+    <hr>
+
+    <h3>Task List</h3>
+    <% if (tasks.length === 0) { %>
+        <p style="color: #64748b;">No tasks found.</p>
+    <% } else { %>
+        <% tasks.forEach(task => { %>
+            <div class="task-card">
+                <h4 style="margin: 0 0 8px 0; font-size: 1.1rem; color: #0f172a;"><%= task.title %> <span style="float: right; font-size: 0.85rem; color: #ef4444; font-weight: 500;">Due: <%= task.endDate %></span></h4>
+                <p style="margin: 6px 0; font-size: 0.9rem;"><strong>Priority:</strong> <%= task.priority %> <% if (task.hashtag) { %>| <span class="badge"><%= task.hashtag %></span><% } %></p>
+                <% if (task.description) { %>
+                    <p style="margin: 6px 0; font-size: 0.95rem; color: #334155; white-space: pre-line;"><%= task.description %></p>
+                <% } %>
+                
+                <% if (task.comment || task.attachedFile) { %>
+                    <p style="margin: 8px 0 0 0; font-size: 0.85rem; color: #64748b;">
+                        <% if (task.comment) { %><strong>Comment:</strong> <%= task.comment %><% } %>
+                        <% if (task.comment && task.attachedFile) { %> | <% } %>
+                        <% if (task.attachedFile) { %>
+                            <strong>File:</strong> <a href="/uploads/<%= task.attachedFile %>" target="_blank" style="color: var(--primary-color); text-decoration: none;"><%= task.attachedFile %></a>
+                        <% } %>
+                    </p>
+                <% } %>
+                
+                <div style="margin-top: 14px; display: flex; align-items: center;">
+                    <a href="/edit/<%= task.id %>" class="btn-edit">Edit</a>
+                    <form action="/delete/<%= task.id %>" method="POST" style="margin: 0;">
+                        <button type="submit" class="btn-delete">Delete</button>
+                    </form>
+                </div>
+            </div>
+        <% }) %>
+    <% } %>
+</div>
+
+<script>
+    function handleFileOption() {
+        const container = document.getElementById('fileUploadContainer');
+        const chooseRadio = document.querySelector('input[name="fileOption"][value="choosefile"]');
+        const realFileBtn = document.getElementById('realFileBtn');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        
+        if (chooseRadio.checked) {
+            container.style.display = 'flex';
+        } else {
+            container.style.display = 'none';
+            realFileBtn.value = '';
+            fileNameDisplay.textContent = 'No file selected';
+        }
+    }
+
+    function updateFileName(input) {
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        if (input.files && input.files.length > 0) {
+            fileNameDisplay.textContent = input.files[0].name;
+        } else {
+            fileNameDisplay.textContent = 'No file selected';
+        }
+    }
+</script>
+</body>
+</html>
